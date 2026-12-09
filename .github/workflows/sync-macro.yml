@@ -2,9 +2,7 @@ name: Auto Sync Macro Data (12:00 & 23:00 WIB)
 
 on:
   schedule:
-    # 12:00 WIB = 05:00 UTC
     - cron: '0 5 * * *'
-    # 23:00 WIB = 16:00 UTC
     - cron: '0 16 * * *'
   workflow_dispatch:
     inputs:
@@ -28,14 +26,13 @@ jobs:
         with:
           node-version: '20'
 
-       - name: Jalankan Crawler Inkremental
-   run: |
-     if [ "${{ github.event.inputs.full_sync }}" = "true" ]; then
-       timeout -s INT 120s node proxy-v45.js --once --full || true
-     else
-       timeout -s INT 45s node proxy-v45.js --once || true
-     fi
-
+      - name: Jalankan Crawler Inkremental
+        run: |
+          if [ "${{ github.event.inputs.full_sync }}" = "true" ]; then
+            timeout -s INT 120s node proxy-v45.js --once --full || true
+          else
+            timeout -s INT 45s node proxy-v45.js --once || true
+          fi
 
       - name: Commit & Push macro_db_v24.json ke GitHub
         run: |
