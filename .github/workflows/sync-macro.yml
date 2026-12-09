@@ -1,0 +1,49 @@
+name: Auto Sync Macro Data (12:00 & 23:00 WIB)
+
+on:
+  schedule:
+    # 12:00 WIB = 05:00 UTC
+    - cron: '0 5 * * *'
+    # 23:00 WIB = 16:00 UTC
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+    inputs:
+      full_sync:
+        description: 'Jalankan penarikan penuh 2016-2026 (--full)?'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+jobs:
+  crawl-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Jalankan Crawler Inkremental
+        run: |
+          if [ "${{ github.event.inputs.full_sync }}" = "true" ]; then
+            node proxy-v45.js --once --full
+          else
+            node proxy-v45.js --once
+          fi
+
+      - name: Commit & Push macro_db_v24.json ke GitHub
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add macro_db_v24.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(data): auto-update macro_db_v24.json ($(TZ='Asia/Jakarta' date +'%Y-%m-%d %H:%M WIB'))"
+            git push
+          else
+            echo "Tidak ada perubahan data baru."
+          fi
